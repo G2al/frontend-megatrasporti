@@ -86,7 +86,7 @@ export function TripForm({ vehicles, platforms, trip, onSaved }: TripFormProps) 
       filiale_id: trip ? String(trip.filiale?.id ?? "") : "",
       vehicle_id: initialVehicle,
       delivery_note_number: trip?.delivery_note_number ?? "",
-      scarichi: trip?.scarichi != null ? String(trip.scarichi) : "",
+      scarichi: trip?.scarichi != null ? String(trip.scarichi) : "1",
       attachments: [],
     },
   });
@@ -116,7 +116,12 @@ export function TripForm({ vehicles, platforms, trip, onSaved }: TripFormProps) 
     [goodsTypes],
   );
   const filialeOptions = useMemo(
-    () => filiali.map((filiale) => ({ value: String(filiale.id), label: filiale.name, keywords: filiale.codice })),
+    () =>
+      filiali.map((filiale) => ({
+        value: String(filiale.id),
+        label: `${filiale.name} - ${filiale.codice}`,
+        keywords: filiale.codice,
+      })),
     [filiali],
   );
 
@@ -139,6 +144,15 @@ export function TripForm({ vehicles, platforms, trip, onSaved }: TripFormProps) 
   });
 
   async function onSubmit(values: TripValues) {
+    if (!isEditing && values.attachments.length === 0) {
+      setError("attachments", { type: "manual", message: "Allega almeno un file." });
+      return;
+    }
+    if (isEditing && remainingExisting.length === 0 && values.attachments.length === 0) {
+      setError("attachments", { type: "manual", message: "Deve restare almeno un allegato." });
+      return;
+    }
+
     const data = new FormData();
     data.append("date", values.date);
     data.append("filiale_id", values.filiale_id);
@@ -285,7 +299,7 @@ export function TripForm({ vehicles, platforms, trip, onSaved }: TripFormProps) 
             render={({ field }) => (
               <Input
                 id="delivery_note_number"
-                inputMode="text"
+                inputMode="numeric"
                 pattern="[0-9-]*"
                 maxLength={30}
                 className="h-11"
@@ -301,7 +315,7 @@ export function TripForm({ vehicles, platforms, trip, onSaved }: TripFormProps) 
           />
         </Field>
 
-        <Field id="attachments" label="Allegati" icon={Paperclip} optional error={errors.attachments?.message}>
+        <Field id="attachments" label="Allegati" icon={Paperclip} error={errors.attachments?.message}>
           <Controller
             control={control}
             name="attachments"
