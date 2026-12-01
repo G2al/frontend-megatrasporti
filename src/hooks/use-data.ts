@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch, unwrapList } from "@/lib/api";
 import type {
   DocumentFolder,
+  Destination,
   KmStartResponse,
   Maintenance,
   Movement,
@@ -42,6 +43,14 @@ export function useSuppliers() {
 
 export function usePlatforms() {
   return useList<Platform>("platforms", "/platforms", true);
+}
+
+export function useDestinations() {
+  return useQuery({
+    queryKey: ["destinations"],
+    queryFn: ({ signal }) => apiFetch<Destination[]>("/destinations", { signal }),
+    staleTime: REFERENCE_STALE_MS,
+  });
 }
 
 export function useMovements() {

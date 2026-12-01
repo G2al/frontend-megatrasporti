@@ -77,6 +77,17 @@ export interface Platform {
   addresses: PlatformAddress[];
 }
 
+export interface Destination {
+  id: number;
+  name: string;
+  city: string;
+  address: string;
+  full_address: string;
+  label: string;
+  needs_review: boolean;
+  notes: string | null;
+}
+
 export interface Author {
   id: number;
   full_name: string;

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, FileText, Layers, MapPin, Paperclip, Plus, Trash2, Warehouse } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarClock, FileText, Layers, MapPin, Paperclip, Plus, Trash2, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,13 @@ import { Field } from "@/components/shared/field";
 import { FormSection } from "@/components/shared/form-section";
 import { MultiFilePicker } from "@/components/shared/multi-file-picker";
 import { DistanceCalculator } from "@/components/trips/distance-calculator";
+import { DestinationInput } from "@/components/trips/destination-input";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { VehicleSelectField } from "@/components/shared/vehicle-select-field";
 import { readLastVehicle, saveLastVehicle } from "@/hooks/use-last-vehicle";
 import { apiFetch } from "@/lib/api";
 import { handleSubmitError } from "@/lib/form";
-import { cn } from "@/lib/utils";
 import { nowInputValue, toInputDateTime } from "@/lib/format";
 import type { GoodsType, Platform, Trip, Vehicle } from "@/types";
 
@@ -87,7 +87,7 @@ export function TripForm({ vehicles, platforms, trip, onSaved }: TripFormProps) 
     },
   });
 
-  const { fields, append, remove } = useFieldArray({ control, name: "destinations" });
+  const { fields, append, remove, move } = useFieldArray({ control, name: "destinations" });
 
   const [watchedPlatformId, watchedPlatformAddressId, watchedDestinations] = useWatch({
     control,
@@ -277,27 +277,52 @@ export function TripForm({ vehicles, platforms, trip, onSaved }: TripFormProps) 
               watchedDestinations[index]?.value.trim().toLowerCase() === invalidDestination.trim().toLowerCase();
             return (
               <div key={item.id} className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <Input
-                    aria-label={`Destinazione ${index + 1}`}
-                    placeholder={`Destinazione ${index + 1}`}
-                    maxLength={255}
-                    className={cn("flex h-11 items-center py-0 leading-normal", isInvalidDestination && "border-destructive")}
-                    disabled={pending}
-                    aria-invalid={Boolean(errors.destinations?.[index]?.value) || isInvalidDestination}
-                    {...register(`destinations.${index}.value`)}
+                <div className="flex items-start gap-2">
+                  <Controller
+                    control={control}
+                    name={`destinations.${index}.value`}
+                    render={({ field }) => (
+                      <DestinationInput
+                        {...field}
+                        label={`Destinazione ${index + 1}`}
+                        disabled={pending}
+                        invalid={Boolean(errors.destinations?.[index]?.value) || isInvalidDestination}
+                      />
+                    )}
                   />
                   {fields.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="size-11 shrink-0"
-                      aria-label={`Rimuovi destinazione ${index + 1}`}
-                      disabled={pending}
-                      onClick={() => remove(index)}
-                    >
-                      <Trash2 />
-                    </Button>
+                    <div className="flex shrink-0 flex-col gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="size-11"
+                        aria-label={`Sposta su destinazione ${index + 1}`}
+                        disabled={pending || index === 0}
+                        onClick={() => move(index, index - 1)}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="size-11"
+                        aria-label={`Sposta giù destinazione ${index + 1}`}
+                        disabled={pending || index === fields.length - 1}
+                        onClick={() => move(index, index + 1)}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="size-11 shrink-0"
+                        aria-label={`Rimuovi destinazione ${index + 1}`}
+                        disabled={pending}
+                        onClick={() => remove(index)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                   )}
                 </div>
                 {isInvalidDestination && (
